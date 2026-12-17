@@ -1,5 +1,5 @@
 -- =========================================================================
--- ARQUIVO: script-ddl.sql
+-- ARQUIVO: MercadoPCDB-ddl.sql
 -- PROJETO: Mercadinho de Vendas no Varejo - Piquiri Celeste
 -- DESCRIÇÃO: Definição da Estrutura do Banco de Dados (DDL) com Atributos Derivados
 -- =========================================================================
@@ -225,17 +225,35 @@ BEGIN
      WHERE idCompra = OLD.idCompra;
 END//
 
+DROP TRIGGER IF EXISTS trg_pagamento_after_insert;
+
+DELIMITER //
 CREATE TRIGGER trg_pagamento_after_insert
-AFTER INSERT ON Pagamento
+BEFORE INSERT ON Pagamento
 FOR EACH ROW
 BEGIN
-    UPDATE Pagamento
-       SET valorPago = (
-           SELECT COALESCE(valorTotal, 0.00)
-             FROM Compra
-            WHERE idCompra = NEW.idCompra
-       )
-     WHERE idPagamento = NEW.idPagamento;
+    SET NEW.valorPago = COALESCE((
+        SELECT valorTotal
+          FROM Compra
+         WHERE idCompra = NEW.idCompra
+    ), 0.00);
 END//
-
 DELIMITER ;
+
+-- =========================================================================
+-- ETAPA 1: MANUTENÇÃO EVOLUTIVA DA ESTRUTURA
+-- =========================================================================
+
+-- Regra de negócio: permitir promoções de 0% a 80% no varejo e comportar
+-- nomes de produtos mais detalhados (marca, apresentação e embalagem).
+ALTER TABLE Produto
+    ADD COLUMN descontoPercentual DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+    MODIFY COLUMN nomeProduto VARCHAR(150) NOT NULL,
+    ADD CONSTRAINT chk_produto_desconto CHECK (descontoPercentual >= 0.00 AND descontoPercentual <= 80.00);
+
+-- Regra de negócio: viabilizar envio de promoções e recibos por e-mail e
+-- permitir desativação lógica de clientes sem apagar histórico de compras.
+ALTER TABLE Cliente
+    ADD COLUMN email VARCHAR(120) NULL,
+    ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD CONSTRAINT uq_cliente_email UNIQUE (email);
