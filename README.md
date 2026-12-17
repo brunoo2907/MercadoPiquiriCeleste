@@ -6,3 +6,10 @@ O sistema do Mercadinho Piquiri Celeste gerencia clientes, compras, produtos e c
 * Cadastra Usúarios 🙍
 * Cadastra Produtos 📦
 * Gerencia Compras 🛍️
+
+## Diagrama Entidade e Relacionamento
+
+<img width="839" height="596" alt="image" src="https://github.com/user-attachments/assets/f4d4da09-1e0b-4cac-ad44-121315614ce9" />
+
+
+## Diagrama Relacional
